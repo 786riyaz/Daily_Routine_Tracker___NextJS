@@ -10,6 +10,7 @@
     "db:init": "node scripts/init-db.js"
   },
   "dependencies": {
+    "ignore": "^7.0.18",
     "mysql2": "^3.11.0",
     "next": "15.3.3",
     "react": "^19.0.0",
