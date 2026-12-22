@@ -1,67 +1,48 @@
-// scripts/init-db.js
-// Run with: node scripts/init-db.js
-import mysql from 'mysql2/promise';
-import * as dotenv from 'fs';
+// Run with: npm run db:init
+// Creates the habit_tracker database, its collections and indexes in MongoDB.
+import { MongoClient } from 'mongodb';
+import fs from 'fs';
 
-// Read .env.local manually
-const envFile = dotenv.readFileSync('.env.local', 'utf-8');
-const env = Object.fromEntries(
-  envFile.split('\n').filter(l => l.includes('=')).map(l => l.split('=').map(s => s.trim()))
-);
-
-const config = {
-  host: env.DB_HOST || 'localhost',
-  port: parseInt(env.DB_PORT || '3306'),
-  user: env.DB_USER || 'root',
-  password: env.DB_PASSWORD || '',
-  multipleStatements: true,
-};
-
-const SQL = `
-CREATE DATABASE IF NOT EXISTS \`${env.DB_NAME}\`;
-USE \`${env.DB_NAME}\`;
-
-CREATE TABLE IF NOT EXISTS activities (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  type ENUM('daily','weekly') NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  days JSON DEFAULT NULL,
-  UNIQUE KEY uq_type_name (type, name)
-);
-
-CREATE TABLE IF NOT EXISTS activity_meta (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL UNIQUE,
-  category VARCHAR(100) DEFAULT 'Other / Custom',
-  time_val VARCHAR(10) DEFAULT ''
-);
-
-CREATE TABLE IF NOT EXISTS activity_history (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  date_key VARCHAR(10) NOT NULL,
-  type ENUM('daily','weekly') NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  done TINYINT(1) NOT NULL DEFAULT 0,
-  UNIQUE KEY uq_history (date_key, type, name)
-);
-
-CREATE TABLE IF NOT EXISTS todos (
-  id BIGINT PRIMARY KEY,
-  task TEXT NOT NULL,
-  category VARCHAR(100) NOT NULL DEFAULT 'Learning',
-  completed TINYINT(1) NOT NULL DEFAULT 0,
-  created_at VARCHAR(30) NOT NULL
-);
-`;
-
-async function main() {
-  const conn = await mysql.createConnection(config);
-  console.log('Connected to MySQL');
-  await conn.query(SQL);
-  console.log('✅ Database and tables created successfully!');
-  console.log(`Database: ${env.DB_NAME}`);
-  console.log('Tables: activities, activity_meta, activity_history, todos');
-  await conn.end();
+function readEnv(file) {
+  if (!fs.existsSync(file)) return {};
+  return Object.fromEntries(
+    fs
+      .readFileSync(file, 'utf-8')
+      .split(/\r?\n/)
+      .filter((l) => l.includes('=') && !l.trim().startsWith('#'))
+      .map((l) => {
+        const i = l.indexOf('=');
+        return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+      }),
+  );
 }
 
-main().catch(err => { console.error('❌ Error:', err.message); process.exit(1); });
+const env = { ...readEnv('.env'), ...readEnv('.env.local'), ...process.env };
+const uri = env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+const dbName = env.MONGODB_DB || 'habit_tracker';
+
+async function main() {
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  await client.connect();
+  console.log('Connected to MongoDB');
+  const db = client.db(dbName);
+
+  const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
+  for (const name of ['activities', 'activity_meta', 'activity_history', 'todos']) {
+    if (!existing.has(name)) await db.createCollection(name);
+  }
+  await db.collection('activities').createIndex({ type: 1, name: 1 }, { unique: true });
+  await db.collection('activity_meta').createIndex({ name: 1 }, { unique: true });
+  await db.collection('activity_history').createIndex({ date_key: 1, type: 1, name: 1 }, { unique: true });
+  await db.collection('todos').createIndex({ id: 1 }, { unique: true });
+
+  console.log('✅ Database and collections created successfully!');
+  console.log(`Database: ${dbName}`);
+  console.log('Collections: activities, activity_meta, activity_history, todos');
+  await client.close();
+}
+
+main().catch((err) => {
+  console.error('❌ Error:', err.message);
+  process.exit(1);
+});

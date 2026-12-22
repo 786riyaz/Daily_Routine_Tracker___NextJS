@@ -1,100 +1,164 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { apiFetch } from '@/lib/store';
+import { useRemoteVersion } from '@/lib/useRemoteVersion';
 import '../styles/todo.css';
 
 const CATEGORIES = ['Learning', 'Notes', 'Doubt', 'Work', 'Personal'];
+const ICONS = { Tasks: '🏠', Important: '☆', Planned: '🗓️', Learning: '📚', Notes: '📄', Doubt: '❓', Work: '💼', Personal: '👤' };
+const SMART = ['Tasks', 'Important', 'Planned'];
+const today = () => new Date().toLocaleDateString('en-CA');
 
-function getCategoryIcon(cat) {
-  return { Learning: '📚', Notes: '📄', Doubt: '❓', Work: '💼', Personal: '👤' }[cat] || '📌';
+function inView(t, view) {
+  if (view === 'Tasks') return true;
+  if (view === 'Important') return !!t.important;
+  if (view === 'Planned') return !!t.due;
+  return t.category === view;
 }
 
 export default function TodoPage() {
+  const version = useRemoteVersion();
   const [todos, setTodos] = useState([]);
-  const [taskInput, setTaskInput] = useState('');
-  const [categoryInput, setCategoryInput] = useState('Learning');
+  const [view, setView] = useState('Tasks');
+  const [search, setSearch] = useState('');
+  const [task, setTask] = useState('');
+  const [category, setCategory] = useState('Learning');
+  const [due, setDue] = useState('');
+  const [showDone, setShowDone] = useState(true);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/todos').then(r => r.json()).then(data => { setTodos(data); setLoading(false); });
-  }, []);
+    apiFetch('/api/todos')
+      .then((r) => r.json())
+      .then((data) => {
+        setTodos(data);
+        setLoading(false);
+      });
+  }, [version]);
 
-  async function addTodo() {
-    if (!taskInput.trim()) return;
-    const newTodo = { id: Date.now(), task: taskInput.trim(), category: categoryInput, completed: false, createdAt: new Date().toISOString() };
-    setTodos(prev => [...prev, newTodo]);
-    setTaskInput('');
-    await fetch('/api/todos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: newTodo.id, task: newTodo.task, category: newTodo.category, completed: false, createdAt: newTodo.createdAt }) });
+  function select(name) {
+    setView(name);
+    setSearch('');
+    if (CATEGORIES.includes(name)) setCategory(name);
   }
 
-  async function deleteTodo(id) {
-    setTodos(prev => prev.filter(t => t.id !== id));
-    await fetch(`/api/todos/${id}`, { method: 'DELETE' });
+  async function add() {
+    if (!task.trim()) return;
+    const todo = {
+      id: Date.now(),
+      task: task.trim(),
+      category,
+      completed: false,
+      createdAt: new Date().toISOString(),
+      important: view === 'Important',
+      due: view === 'Planned' ? due || today() : '',
+    };
+    setTodos((prev) => [...prev, todo]);
+    setTask('');
+    setSearch('');
+    await apiFetch('/api/todos', { method: 'POST', body: JSON.stringify(todo) });
   }
 
-  async function toggleComplete(id) {
-    const todo = todos.find(t => t.id === id);
-    if (!todo) return;
-    const newVal = !todo.completed;
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, completed: newVal } : t));
-    await fetch(`/api/todos/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ completed: newVal }) });
+  async function change(id, patch) {
+    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    await apiFetch(`/api/todos/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
   }
 
-  const grouped = CATEGORIES.reduce((acc, cat) => { acc[cat] = todos.filter(t => t.category === cat); return acc; }, {});
+  async function remove(id) {
+    setTodos((prev) => prev.filter((t) => t.id !== id));
+    await apiFetch(`/api/todos/${id}`, { method: 'DELETE' });
+  }
 
   if (loading) return <div className="loading-state">Loading...</div>;
 
+  const query = search.trim().toLowerCase();
+  const shown = todos.filter((t) => (query ? t.task.toLowerCase().includes(query) : inView(t, view)));
+  const open = shown.filter((t) => !t.completed);
+  const done = shown.filter((t) => t.completed);
+
+  const navItem = (name) => {
+    const count = todos.filter((t) => !t.completed && inView(t, name)).length;
+    return (
+      <button key={name} className={`td-nav ${!query && view === name ? 'active' : ''}`} onClick={() => select(name)}>
+        <span className="td-icon">{ICONS[name]}</span>
+        <span className="td-label">{name}</span>
+        {count > 0 && <span>{count}</span>}
+      </button>
+    );
+  };
+
+  const row = (t) => (
+    <li key={t.id} className={`td-item ${t.completed ? 'done' : ''}`}>
+      <button
+        className="td-check"
+        aria-label={t.completed ? 'Mark as not completed' : 'Mark as completed'}
+        onClick={() => change(t.id, { completed: !t.completed })}
+      >
+        {t.completed ? '✓' : ''}
+      </button>
+      <div className="td-text">
+        <div className="td-title">{t.task}</div>
+        <div className="td-sub">
+          {t.category}
+          {t.due && `, due ${new Date(t.due + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+        </div>
+      </div>
+      <input
+        type="date"
+        className="td-due td-extra"
+        aria-label="Due date"
+        value={t.due || ''}
+        onChange={(e) => change(t.id, { due: e.target.value })}
+      />
+      <button className="td-btn td-extra" aria-label="Delete task" onClick={() => remove(t.id)}>✕</button>
+      <button
+        className={`td-btn td-star ${t.important ? 'on' : ''}`}
+        aria-label={t.important ? 'Remove importance' : 'Mark as important'}
+        onClick={() => change(t.id, { important: !t.important })}
+      >
+        {t.important ? '★' : '☆'}
+      </button>
+    </li>
+  );
+
   return (
-    <div className="layout">
-      <div className="app-header" style={{ borderBottom: 'none', marginBottom: 0, paddingBottom: 0 }}>
-        <h1 style={{ fontSize: '1.6rem', marginBottom: 4 }}>📝 My ToDo List</h1>
-        <p className="muted">Total tasks: {todos.length}</p>
-      </div>
+    <div className="td-layout">
+      <aside className="td-panel td-side">
+        <input className="td-input" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {SMART.map(navItem)}
+        <hr />
+        {CATEGORIES.map(navItem)}
+      </aside>
 
-      <div className="todo-container">
-        <div className="todo-input-card">
-          <div className="todo-form">
-            <input
-              type="text" placeholder="Add new task..."
-              value={taskInput} onChange={e => setTaskInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && addTodo()}
-            />
-            <select value={categoryInput} onChange={e => setCategoryInput(e.target.value)}>
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <button type="button" onClick={addTodo}>Add Task</button>
-          </div>
+      <section className="td-panel td-main">
+        <h2>{query ? '🔍 Search results' : `${ICONS[view]} ${view}`}</h2>
+        <ul className="td-list">{open.map(row)}</ul>
+        {shown.length === 0 && <p className="muted">{query ? 'No matching tasks' : 'No tasks yet'}</p>}
+        {done.length > 0 && (
+          <>
+            <button className="td-toggle" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+              {showDone ? '▾' : '▸'} Completed {done.length}
+            </button>
+            {showDone && <ul className="td-list">{done.map(row)}</ul>}
+          </>
+        )}
+        <div className="td-add">
+          <button className="td-btn" aria-label="Add task" onClick={add}>+</button>
+          <input
+            className="td-input"
+            placeholder="Add a task"
+            value={task}
+            onChange={(e) => setTask(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+          />
+          {view === 'Planned' && (
+            <input type="date" className="td-input td-auto" aria-label="Due date" value={due || today()} onChange={(e) => setDue(e.target.value)} />
+          )}
+          <select className="td-input td-auto" value={category} onChange={(e) => setCategory(e.target.value)}>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
         </div>
-
-        <div className="todo-categories">
-          {CATEGORIES.map(category => {
-            const items = grouped[category];
-            return (
-              <div key={category} className="todo-category-card">
-                <div className="todo-category-header">
-                  <h2 className="todo-category-title">{getCategoryIcon(category)} {category}</h2>
-                  <span className="todo-category-count">{items.length}</span>
-                </div>
-                {items.length === 0 ? (
-                  <div className="todo-empty">
-                    <div className="todo-empty-icon">📭</div>
-                    No tasks yet
-                  </div>
-                ) : (
-                  <ul className="todo-list">
-                    {items.map(todo => (
-                      <li key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
-                        <input type="checkbox" className="todo-checkbox" checked={todo.completed} onChange={() => toggleComplete(todo.id)} />
-                        <span className="todo-task-text">{todo.task}</span>
-                        <button type="button" className="todo-delete-btn" onClick={() => deleteTodo(todo.id)}>✕</button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }
