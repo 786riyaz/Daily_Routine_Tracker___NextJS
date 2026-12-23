@@ -28,16 +28,20 @@
 .theme-dark input[type='date'], .theme-purple input[type='date'] { color-scheme: dark; }
 /* date and delete appear on hover or keyboard focus; always visible on touch screens */
 @media (hover: hover) {
-  .td-extra { opacity: 0; }
-  .td-item:hover .td-extra, .td-item:focus-within .td-extra { opacity: 1; }
+.td-extra { opacity: 0; }
+.td-item:hover .td-extra, .td-item:focus-within .td-extra { opacity: 1; }
 }
 @media (max-width: 700px) {
-  .td-layout { grid-template-columns: minmax(0, 1fr); }
-  .td-side { flex-direction: row; flex-wrap: wrap; }
-  .td-side hr { display: none; }
-  .td-label { flex: none; }
-  .td-item { flex-wrap: wrap; gap: 8px; }
-  .td-add { flex-wrap: wrap; }
-  .td-add .td-input:not(.td-auto) { flex: 1; width: auto; }
+.td-layout { grid-template-columns: minmax(0, 1fr); }
+.td-side { flex-direction: row; flex-wrap: wrap; }
+.td-side hr { display: none; }
+.td-label { flex: none; }
+.td-item { flex-wrap: wrap; gap: 8px; }
+.td-add { flex-wrap: wrap; }
+.td-add .td-input:not(.td-auto) { flex: 1; width: auto; }
 }
 .td-add select.td-input { min-width: 120px; }
+.td-item { cursor: grab; }
+.td-item.over, .td-nav.over { outline: 2px dashed var(--accent-light); outline-offset: -2px; }
+.td-due.td-time { width: 105px; }
+@media (max-width: 700px) { .td-text { flex-basis: calc(100% - 110px); } }

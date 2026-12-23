@@ -2,15 +2,15 @@
 // Data layer: one row per (user_id, key) in public.user_data.
 // apiFetch() answers the same paths and shapes as the old /api routes.
 import { getSupabase } from './supabase';
+import { merge3, updateRow } from './cloud';
+import { normalizeTask } from './due';
 import { DEFAULT_DAILY_NAMES, DEFAULT_WEEKLY_ITEMS } from './activityConfig';
-
 const KEYS = {
   activities: 'activities',
   meta: 'activity_meta',
   history: 'activity_history',
   todos: 'personal-tracker-todos',
 };
-
 export function getDeviceId() {
   try {
     let id = localStorage.getItem('tracker_device_id');
@@ -23,14 +23,12 @@ export function getDeviceId() {
     return 'web';
   }
 }
-
 async function userId() {
   const { data, error } = await getSupabase().auth.getSession();
   if (error) throw error;
   if (!data.session) throw new Error('You are signed out. Sign in again.');
   return data.session.user.id;
 }
-
 async function read(key) {
   const uid = await userId();
   const { data, error } = await getSupabase()
@@ -42,22 +40,19 @@ async function read(key) {
   if (error) throw error;
   return data ? data.value : null;
 }
-
-// A single upsert statement: either every row is saved or none is.
-async function write(entries) {
-  const uid = await userId();
-  const now = new Date().toISOString();
-  const rows = entries.map(([key, value]) => ({
-    user_id: uid,
-    key,
-    value,
-    device: getDeviceId(),
-    updated_at: now,
-  }));
-  const { error } = await getSupabase().from('user_data').upsert(rows, { onConflict: 'user_id,key' });
-  if (error) throw error;
+// Changes one row based on its latest cloud value, so other devices' edits are kept.
+async function mutate(key, change) {
+  return updateRow(getSupabase(), { userId: await userId(), key, device: getDeviceId() }, change);
 }
-
+// What the page last saw, used to merge whole-object saves from the Setup page
+const seen = {};
+function saveMerged(key, value) {
+  const base = seen[key];
+  seen[key] = value;
+  return enqueue(() =>
+    mutate(key, (cloud) => (base && cloud ? merge3(base, value, cloud) : value)),
+  );
+}
 // Writes run one at a time, so quick clicks can't overwrite each other.
 let queue = Promise.resolve();
 function enqueue(task) {
@@ -65,7 +60,6 @@ function enqueue(task) {
   queue = run.catch(() => {});
   return run;
 }
-
 function cleanActivities(acts) {
   const daily = [...new Set((acts?.daily || []).filter(Boolean))];
   const seen = new Set();
@@ -77,7 +71,6 @@ function cleanActivities(acts) {
   });
   return { daily, weekly };
 }
-
 function cleanMeta(meta) {
   return Object.fromEntries(
     Object.entries(meta || {}).map(([name, v]) => [
@@ -86,7 +79,6 @@ function cleanMeta(meta) {
     ]),
   );
 }
-
 function cleanHistory(history) {
   return Object.fromEntries(
     Object.entries(history || {}).map(([date, e]) => [
@@ -95,46 +87,52 @@ function cleanHistory(history) {
     ]),
   );
 }
-
 const asList = (v) => (Array.isArray(v) ? v : []);
-
 async function getActivities() {
   const acts = cleanActivities(await read(KEYS.activities));
   if (acts.daily.length || acts.weekly.length) return acts;
   const defaults = cleanActivities({ daily: DEFAULT_DAILY_NAMES, weekly: DEFAULT_WEEKLY_ITEMS });
-  await enqueue(() => write([[KEYS.activities, defaults]]));
+  await enqueue(() => mutate(KEYS.activities, (cloud) => cloud || defaults));
   return defaults;
 }
-
 async function getTodos() {
-  return asList(await read(KEYS.todos))
-    .map((t) => ({ ...t, completed: !!t.completed }))
-    .sort((a, b) => a.id - b.id);
+  // array order is the order the user arranged
+  return asList(await read(KEYS.todos)).map((t) =>
+    normalizeTask({ ...t, completed: !!t.completed }),
+  );
 }
-
 function updateTodos(change) {
-  return enqueue(async () => write([[KEYS.todos, change(asList(await read(KEYS.todos)))]]));
+  return enqueue(() => mutate(KEYS.todos, (cloud) => change(asList(cloud).map(normalizeTask))));
 }
-
 async function handle(path, method, body) {
   if (path === '/api/activities') {
-    if (method === 'GET') return getActivities();
-    await enqueue(() => write([[KEYS.activities, cleanActivities(body)]]));
+    if (method === 'GET') return (seen[KEYS.activities] = await getActivities());
+    await saveMerged(KEYS.activities, cleanActivities(body));
   } else if (path === '/api/activities/meta') {
-    if (method === 'GET') return cleanMeta(await read(KEYS.meta));
-    await enqueue(() => write([[KEYS.meta, cleanMeta(body)]]));
+    if (method === 'GET') return (seen[KEYS.meta] = cleanMeta(await read(KEYS.meta)));
+    await saveMerged(KEYS.meta, cleanMeta(body));
   } else if (path === '/api/history') {
     if (method === 'GET') return cleanHistory(await read(KEYS.history));
     const { date, type, name, value } = body;
-    await enqueue(async () => {
-      const history = (await read(KEYS.history)) || {};
-      const day = { daily: {}, weekly: {}, ...history[date] };
-      day[type] = { ...day[type], [name]: !!value };
-      await write([[KEYS.history, { ...history, [date]: day }]]);
-    });
+    await enqueue(() =>
+      mutate(KEYS.history, (history) => {
+        const day = { daily: {}, weekly: {}, ...history?.[date] };
+        day[type] = { ...day[type], [name]: !!value };
+        return { ...history, [date]: day };
+      }),
+    );
   } else if (path === '/api/todos') {
     if (method === 'GET') return getTodos();
     await updateTodos((list) => [...list, body]);
+  } else if (path === '/api/todos/reorder') {
+    await updateTodos((list) => {
+      const from = list.findIndex((t) => t.id === body.from);
+      const to = list.findIndex((t) => t.id === body.to);
+      if (from < 0 || to < 0) return list;
+      const next = [...list];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    });
   } else if (path.startsWith('/api/todos/')) {
     const id = Number(path.split('/').pop());
     await updateTodos((list) =>
@@ -152,19 +150,18 @@ async function handle(path, method, body) {
       };
     }
     if (!body?.activities || !body?.history) throw new Error('Invalid backup file');
-    await enqueue(() =>
-      write([
-        [KEYS.activities, cleanActivities(body.activities)],
-        [KEYS.meta, cleanMeta(body.customMeta)],
-        [KEYS.history, cleanHistory(body.history)],
-      ]),
-    );
+    // restoring a backup replaces the data on purpose
+    for (const [key, value] of [
+      [KEYS.activities, cleanActivities(body.activities)],
+      [KEYS.meta, cleanMeta(body.customMeta)],
+      [KEYS.history, cleanHistory(body.history)],
+    ])
+      await enqueue(() => mutate(key, () => value));
   } else {
     throw new Error(`Unknown path ${path}`);
   }
   return { ok: true };
 }
-
 export async function apiFetch(path, options = {}) {
   const method = options.method || 'GET';
   try {
@@ -172,7 +169,9 @@ export async function apiFetch(path, options = {}) {
     return { ok: true, json: async () => result };
   } catch (e) {
     const action = method === 'GET' ? 'load' : 'save';
-    alert(`Could not ${action} your data: ${e.message}\nCheck your connection and reload the page.`);
+    alert(
+      `Could not ${action} your data: ${e.message}\nCheck your connection and reload the page.`,
+    );
     throw e;
   }
 }
