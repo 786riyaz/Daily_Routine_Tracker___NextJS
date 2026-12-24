@@ -241,7 +241,11 @@ export default function SetupPage() {
                       >
                         <span style={{ fontSize: '0.9rem', color: 'var(--text)' }}>{name}</span>
                         <CategoryPill category={meta.category} />
-                        {meta.timeLabel && <span className="time-pill tiny">{meta.timeLabel}</span>}
+                        <span className="setup-time">
+                          {meta.timeLabel && (
+                            <span className="time-pill tiny">{meta.timeLabel}</span>
+                          )}
+                        </span>
                       </span>
                       <div
                         className="setup-item-actions"

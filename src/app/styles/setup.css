@@ -28,3 +28,23 @@
   color: var(--danger);
   font-size: 0.85rem;
 }
+
+/* rows read like the Dashboard: name on the left, category, time and buttons on the right */
+.setup-item-meta > span:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setup-time {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 76px;
+}
+@media (max-width: 600px) {
+  .setup-item-meta > span:first-child {
+    flex-basis: 100%;
+  }
+  .setup-time {
+    min-width: 0;
+  }
+}

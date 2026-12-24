@@ -176,6 +176,41 @@ function renameActivity({ type, from, to, category, time }) {
   });
 }
 
+// Ticks stay on screen while they are being saved. A refresh that started before a tick
+// reached the cloud returns the old value, so that tick is laid back on top of the result.
+const ticks = new Map();
+let clock = 0;
+
+async function getHistory() {
+  const started = ++clock;
+  const history = cleanHistory(await read(KEYS.history));
+  for (const { date, type, name, value, savedAt } of ticks.values()) {
+    if (savedAt < started) continue; // this read already includes it
+    const day = (history[date] ||= { daily: {}, weekly: {} });
+    day[type][name] = value;
+  }
+  return history;
+}
+
+async function saveTick({ date, type, name, value }) {
+  const key = JSON.stringify([date, type, name]);
+  const tick = { date, type, name, value: !!value, savedAt: Infinity };
+  ticks.set(key, tick);
+  try {
+    await enqueue(() =>
+      mutate(KEYS.history, (history) => {
+        const day = { daily: {}, weekly: {}, ...history?.[date] };
+        day[type] = { ...day[type], [name]: !!value };
+        return { ...history, [date]: day };
+      }),
+    );
+    tick.savedAt = ++clock;
+  } catch (e) {
+    if (ticks.get(key) === tick) ticks.delete(key); // not saved: show what the cloud has
+    throw e;
+  }
+}
+
 async function handle(path, method, body) {
   if (path === '/api/activities/rename') return renameActivity(body);
   if (path === '/api/activities') {
@@ -185,15 +220,8 @@ async function handle(path, method, body) {
     if (method === 'GET') return (seen[KEYS.meta] = cleanMeta(await read(KEYS.meta)));
     await saveMerged(KEYS.meta, cleanMeta(body));
   } else if (path === '/api/history') {
-    if (method === 'GET') return cleanHistory(await read(KEYS.history));
-    const { date, type, name, value } = body;
-    await enqueue(() =>
-      mutate(KEYS.history, (history) => {
-        const day = { daily: {}, weekly: {}, ...history?.[date] };
-        day[type] = { ...day[type], [name]: !!value };
-        return { ...history, [date]: day };
-      }),
-    );
+    if (method === 'GET') return getHistory();
+    await saveTick(body);
   } else if (path === '/api/todos') {
     if (method === 'GET') return getTodos();
     await updateTodos((list) => [...list, body]);

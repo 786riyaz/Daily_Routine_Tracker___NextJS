@@ -1375,3 +1375,49 @@ LAYOUT FIXES, HEADER MENU, MONTH GRID
     font-size: 0.72rem;
   }
 }
+
+/* ---------- row dividers on Dashboard and Tracker, same line as on Setup ---------- */
+.detail-block-list li {
+  padding: 8px 2px;
+}
+.detail-block-list li + li {
+  border-top: 1px solid var(--border);
+}
+/* equal widths keep the time column straight */
+.detail-right .status-pill {
+  min-width: 58px;
+  text-align: center;
+}
+/* Tracker: flat rows separated by lines instead of separate boxes */
+.check-row,
+.theme-dark .check-row,
+.theme-purple .check-row {
+  border-width: 0 0 1px;
+  border-color: var(--border);
+  border-radius: 0;
+  background: transparent;
+  margin-bottom: 0;
+  padding: 10px 6px;
+}
+.check-row:last-of-type {
+  border-bottom: 0;
+}
+.check-row:hover {
+  background: rgba(148, 163, 184, 0.1);
+}
+.check-row.checked,
+.theme-dark .check-row.checked,
+.theme-purple .check-row.checked {
+  background: rgba(129, 140, 248, 0.16);
+}
+
+/* Tracker: show the done colour at once. The row "pulse" and pill fade-in could
+   delay the green, leaving the old red on screen while the row animated. */
+.check-row,
+.check-row.checked {
+  animation: none;
+  transition: none;
+}
+.check-row .done-text {
+  animation: none;
+}
