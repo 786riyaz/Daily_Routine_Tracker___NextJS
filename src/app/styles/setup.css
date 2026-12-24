@@ -1,0 +1,30 @@
+/* Setup page: inline editor that replaces a row */
+.setup-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+.setup-edit .input {
+  width: 100%;
+  flex: none;
+}
+.setup-edit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setup-edit .setup-edit-meta .input {
+  flex: 1 1 200px;
+  width: auto;
+}
+.setup-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.setup-edit-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}

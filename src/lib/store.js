@@ -5,6 +5,7 @@ import { getSupabase } from './supabase';
 import { merge3, updateRow } from './cloud';
 import { normalizeTask } from './due';
 import { DEFAULT_DAILY_NAMES, DEFAULT_WEEKLY_ITEMS } from './activityConfig';
+import { PUSH_KEY } from './reminders';
 const KEYS = {
   activities: 'activities',
   meta: 'activity_meta',
@@ -101,10 +102,82 @@ async function getTodos() {
     normalizeTask({ ...t, completed: !!t.completed }),
   );
 }
-function updateTodos(change) {
-  return enqueue(() => mutate(KEYS.todos, (cloud) => change(asList(cloud).map(normalizeTask))));
+async function updateTodos(change) {
+  const result = await enqueue(() =>
+    mutate(KEYS.todos, (cloud) => change(asList(cloud).map(normalizeTask))),
+  );
+  window.dispatchEvent(new Event('tracker:todos'));
+  return result;
 }
+// For reminders: reads quietly (no alert when offline)
+export const loadTodos = getTodos;
+// Devices that receive push reminders, one entry per browser
+export function savePushDevice(device) {
+  return enqueue(() =>
+    mutate(PUSH_KEY, (list) => [
+      ...asList(list).filter((d) => d.subscription.endpoint !== device.subscription.endpoint),
+      device,
+    ]),
+  );
+}
+export function removePushDevice(endpoint) {
+  return enqueue(() =>
+    mutate(PUSH_KEY, (list) => asList(list).filter((d) => d.subscription.endpoint !== endpoint)),
+  );
+}
+// Activity names are the keys for history and category/time, so a rename moves all three.
+// New copies are written before old ones are removed: a failed save loses nothing and can be retried.
+function renameActivity({ type, from, to, category, time }) {
+  return enqueue(async () => {
+    const acts = cleanActivities(await read(KEYS.activities));
+    const names = [...acts.daily, ...acts.weekly.map((w) => w.name)];
+    const list = type === 'daily' ? acts.daily : acts.weekly.map((w) => w.name);
+    const renamed = to !== from;
+    if (!list.includes(from)) throw new Error(`"${from}" was changed on another device`);
+    if (renamed && names.includes(to)) throw new Error(`"${to}" already exists`);
+    // the same name can be both daily and weekly, which share one category/time entry
+    const shared = names.filter((n) => n === from).length > 1;
+
+    const editHistory = (edit) =>
+      mutate(KEYS.history, (history) =>
+        Object.fromEntries(
+          Object.entries(history || {}).map(([date, day]) => {
+            if (!day?.[type] || !(from in day[type])) return [date, day];
+            const entries = { ...day[type] };
+            edit(entries);
+            return [date, { ...day, [type]: entries }];
+          }),
+        ),
+      );
+
+    if (renamed) await editHistory((e) => (e[to] = e[from]));
+    let meta = await mutate(KEYS.meta, (cloud) => ({ ...cloud, [to]: { category, time } }));
+    let activities = acts;
+    if (renamed) {
+      activities = await mutate(KEYS.activities, (cloud) => {
+        const next = cleanActivities(cloud || acts);
+        return type === 'daily'
+          ? { ...next, daily: next.daily.map((n) => (n === from ? to : n)) }
+          : { ...next, weekly: next.weekly.map((w) => (w.name === from ? { ...w, name: to } : w)) };
+      });
+      await editHistory((e) => delete e[from]);
+      if (!shared) {
+        meta = await mutate(KEYS.meta, (cloud) => {
+          const next = { ...cloud };
+          delete next[from];
+          return next;
+        });
+      }
+    }
+    // later saves from the Setup page must merge against the renamed data
+    seen[KEYS.activities] = cleanActivities(activities);
+    seen[KEYS.meta] = cleanMeta(meta);
+    return { activities: seen[KEYS.activities], meta: seen[KEYS.meta] };
+  });
+}
+
 async function handle(path, method, body) {
+  if (path === '/api/activities/rename') return renameActivity(body);
   if (path === '/api/activities') {
     if (method === 'GET') return (seen[KEYS.activities] = await getActivities());
     await saveMerged(KEYS.activities, cleanActivities(body));

@@ -9,7 +9,6 @@ const canon = (v) =>
 export const same = (a, b) => canon(a) === canon(b);
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const idOf = (x) => (isObject(x) ? String(x.id ?? x.name) : String(x));
-
 // base = last value this device saw, mine = local value, theirs = cloud value
 export function merge3(base, mine, theirs) {
   if (same(mine, theirs) || same(mine, base)) return theirs;
@@ -26,7 +25,6 @@ export function merge3(base, mine, theirs) {
   }
   return mine;
 }
-
 function mergeList(base, mine, theirs) {
   const [b, m, t] = [base, mine, theirs].map((list) => new Map(list.map((x) => [idOf(x), x])));
   const keep = (id) => (m.has(id) && t.has(id)) || !b.has(id);
@@ -45,7 +43,6 @@ function mergeList(base, mine, theirs) {
   }
   return order.map(value);
 }
-
 // Read, compute and write one row; retries if another device wrote in between
 export async function updateRow(supabase, { userId, key, device }, compute) {
   for (let attempt = 0; attempt < 5; attempt++) {

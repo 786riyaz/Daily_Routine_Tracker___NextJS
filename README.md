@@ -447,3 +447,22 @@ Open the [live app](https://habit-tracker-riyaz.vercel.app/). In Chrome or Edge 
 ## Developer
 
 **Riyaz Pathan** · [GitHub @786riyaz](https://github.com/786riyaz) · [moh.riyazpathan@gmail.com](mailto:moh.riyazpathan@gmail.com)
+
+## Reminders
+
+Turn on **🔔 Reminders** in the header and allow notifications. A task with a due date and time notifies at that time; a task with only a date notifies at 09:00.
+
+- **App open or in the background:** works with no extra setup, although some browsers and phones pause background tabs.
+- **App closed:** needs Web Push. Add the four optional variables from `.env.example` to Vercel, redeploy, then run `supabase/reminders.sql` once.
+- **iPhone and iPad:** add the app to the Home Screen first.
+
+## Password reset
+
+**Forgot password?** on the sign-in screen emails a link that opens `/reset-password`. Set up once in the Supabase dashboard:
+
+1. **Authentication > Emails > SMTP settings:** enable custom SMTP with `smtp-relay.brevo.com`, port `587`, your Brevo SMTP login and SMTP key (not the API key), and a sender address verified in Brevo.
+2. **Authentication > URL Configuration:** set the Site URL to `https://habit-tracker-riyaz.vercel.app` and add `https://habit-tracker-riyaz.vercel.app/reset-password` and `http://localhost:3000/reset-password` to Redirect URLs.
+
+## Get App menu
+
+The header links to the web, Windows and Android versions (connected and stand-alone).
