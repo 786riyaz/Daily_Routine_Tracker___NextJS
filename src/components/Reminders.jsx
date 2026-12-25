@@ -90,7 +90,7 @@ export default function Reminders() {
     storage.set(ON_KEY, '1');
     setOn(true);
     show({
-      title: 'Reminders are on',
+      title: 'Personal Habit Tracker: reminders are on',
       options: { body: 'You will be notified when a task is due.', icon: '/icons/icon-192.png' },
     }).catch(console.error);
   }

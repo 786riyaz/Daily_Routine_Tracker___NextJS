@@ -81,7 +81,7 @@ export default function PWARegister() {
         style={{ borderRadius: 10, flexShrink: 0 }}
       />
       <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
-        <strong style={{ display: 'block' }}>Install Activity Tracker</strong>
+        <strong style={{ display: 'block' }}>Install Personal Habit Tracker</strong>
         <span style={{ opacity: 0.8 }}>
           {deferred
             ? 'Add it to your home screen for quick access.'

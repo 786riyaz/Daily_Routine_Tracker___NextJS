@@ -1,11 +1,13 @@
 import './globals.css';
 import './styles/todo.css';
+import './styles/redesign.css';
+import './styles/motion.css';
 import AppShell from '@/components/AppShell';
 import PWARegister from '@/components/PWARegister';
 export const metadata = {
-  title: 'Activity Tracker',
-  applicationName: 'Activity Tracker',
-  appleWebApp: { capable: true, title: 'Tracker', statusBarStyle: 'black-translucent' },
+  title: 'Personal Habit Tracker',
+  applicationName: 'Personal Habit Tracker',
+  appleWebApp: { capable: true, title: 'Personal Habit Tracker', statusBarStyle: 'black-translucent' },
   formatDetection: { telephone: false },
   icons: {
     icon: [
@@ -16,7 +18,7 @@ export const metadata = {
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
   },
 };
-export const viewport = { themeColor: '#8b5cf6' };
+export const viewport = { themeColor: '#6d3bd0', viewportFit: 'cover' };
 export default function RootLayout({ children }) {
   return (
     <html lang="en">

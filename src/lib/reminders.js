@@ -1,6 +1,7 @@
 // Shared by the browser and the /api/reminders route.
 export const PUSH_KEY = 'push-subscriptions';
 export const SENT_KEY = 'push-sent';
+export const EXPO_KEY = 'expo-push-devices'; // phones running the Android / iOS app
 export const CATCH_UP_MS = 60 * 60 * 1000; // a missed reminder is still shown for 1 hour
 const REMIND_AT = '09:00'; // used when a task has a date but no time (same as lib/due.js)
 export const reminderId = (t) => `${t.id}|${t.due}|${t.dueTime || ''}`;
@@ -32,12 +33,12 @@ export function dueReminders(todos, now, timeZone) {
 }
 export function notificationFor(t) {
   return {
-    title: '⏰ Task reminder',
+    title: '⏰ Personal Habit Tracker',
     options: {
       body: `${t.task} (${t.category})`,
       tag: reminderId(t), // the same reminder from the page and from push replaces, not repeats
       icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
       data: { url: '/todo' },
     },
   };

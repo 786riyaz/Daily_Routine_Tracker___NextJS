@@ -1,0 +1,21 @@
+/* CHANGE ANIMATION SPEED HERE. Every colour, value and page transition uses this. */
+:root { --motion: 0.3s; }
+
+/* registered so the Dashboard ring can animate its value */
+@property --progress { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.app-shell *, .app-shell *::before, .app-shell *::after, .tds-backdrop * {
+  transition-property: background-color, color, border-color, box-shadow, opacity, fill, stroke, transform, width, --progress !important;
+  transition-duration: var(--motion) !important;
+  transition-timing-function: ease-in-out !important;
+}
+/* gradients cannot fade, so state colours are solid */
+.app-shell .done-text, .app-shell .cell-done, .app-shell .today-btn:not(:disabled) { background-image: none; background-color: #16a34a; }
+.app-shell .miss-text, .app-shell .cell-miss { background-image: none; background-color: #dc2626; }
+.app-shell .day-btn.active, .app-shell .date-list .selected { background-image: none; background-color: var(--accent); }
+
+/* entrances, changed values and pop-ups */
+.app-shell .card, .app-shell .td-layout, .app-shell .tdm, .app-shell .td-item, .app-shell .tdm-task, .app-shell .check-row,
+.app-shell .list li, .app-shell .detail-block-list > li, .app-shell .value-in, .tds-backdrop, .tds-backdrop > * { animation-duration: var(--motion) !important; }
+.app-shell .value-in { animation: softIn var(--motion) ease both; }
+@media (prefers-reduced-motion: reduce) { .app-shell *, .tds-backdrop * { transition: none !important; animation: none !important; } }

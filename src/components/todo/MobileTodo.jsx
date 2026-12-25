@@ -80,6 +80,9 @@ export default function MobileTodo(props) {
         onDragEnd={() => setMouseDrag(null)}
         {...mouseDrop({ task: t.id, group: t.category })}
       >
+        <span className="grip" aria-hidden="true" title="Drag to reorder">
+          <svg viewBox="0 0 12 18" width="12" height="18" fill="currentColor">{[3, 9, 15].map((y) => [3, 9].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}</svg>
+        </span>
         <button
           className="tdm-check"
           aria-label={t.completed ? 'Mark as not completed' : 'Mark as completed'}

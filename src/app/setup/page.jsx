@@ -1,4 +1,5 @@
 'use client';
+import PickerInput from '@/components/PickerInput';
 import { apiFetch } from '@/lib/store';
 import { useRemoteVersion } from '@/lib/useRemoteVersion';
 import { useState, useEffect } from 'react';
@@ -95,6 +96,14 @@ export default function SetupPage() {
     if (to !== edit.from && taken.includes(to)) return setEditError(`"${to}" already exists.`);
     setSaving(true);
     try {
+      // show the new name straight away; the save continues in the background
+      const { from, category, time } = edit;
+      setActivities((a) => ({
+        daily: a.daily.map((n) => (n === from ? to : n)),
+        weekly: a.weekly.map((w) => (w.name === from ? { ...w, name: to } : w)),
+      }));
+      setCustomMeta((m) => ({ ...m, [to]: { category, time } }));
+      setEdit(null);
       const res = await apiFetch('/api/activities/rename', {
         method: 'POST',
         body: JSON.stringify({ ...edit, to }),
@@ -144,7 +153,7 @@ export default function SetupPage() {
           ))}
         </select>
         {edit.type === 'daily' && (
-          <input
+          <PickerInput
             type="time"
             className="input"
             aria-label="Time"
@@ -208,7 +217,7 @@ export default function SetupPage() {
               </option>
             ))}
           </select>
-          <input
+          <PickerInput
             type="time"
             className="input setup-time-input"
             style={{ width: 140, flex: '0 0 140px' }}

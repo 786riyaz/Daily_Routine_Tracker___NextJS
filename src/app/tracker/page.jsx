@@ -1,4 +1,5 @@
 'use client';
+import PickerInput from '@/components/PickerInput';
 import { apiFetch } from '@/lib/store';
 import { useRemoteVersion } from '@/lib/useRemoteVersion';
 import { useState, useEffect } from 'react';
@@ -79,21 +80,25 @@ export default function TrackerPage() {
           </button>
           <div className="date-center">
             <div className="date-input-row">
-              <input
+              <PickerInput
                 type="date"
                 value={currentDate}
                 onChange={(e) => setCurrentDate(e.target.value)}
               />
-              <button className="today-btn" onClick={goToday}>
+              <button
+                className="today-btn"
+                onClick={goToday}
+                disabled={currentDate === toLocalDateKey(new Date())}
+              >
                 Today
               </button>
             </div>
             <div className="tracker-stats">
-              <span className="pill tiny">
-                D: {dailyDoneCount}/{activities.daily.length}
+              <span key={`d-${dailyDoneCount}-${activities.daily.length}`} className="pill tiny value-in">
+                D<span className="long">aily</span>: {dailyDoneCount}/{activities.daily.length}
               </span>
-              <span className="pill tiny">
-                W: {weeklyDoneCount}/{todaysWeekly.length}
+              <span key={`w-${weeklyDoneCount}-${todaysWeekly.length}`} className="pill tiny value-in">
+                W<span className="long">eekly</span>: {weeklyDoneCount}/{todaysWeekly.length}
               </span>
             </div>
           </div>

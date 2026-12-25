@@ -5,9 +5,9 @@ const LINK_GROUPS = [
   {
     title: 'Web',
     links: [
-      { label: 'Habit Tracker Web', url: 'https://habit-tracker-riyaz.vercel.app/tracker' },
+      { label: 'Personal Habit Tracker Web', url: 'https://habit-tracker-riyaz.vercel.app/tracker' },
       {
-        label: 'Habit Tracker Web - Stand Alone',
+        label: 'Personal Habit Tracker Web - Stand Alone',
         url: 'https://786riyaz.github.io/Personal_Habit_Tracker___ReactJS',
       },
     ],
@@ -16,11 +16,11 @@ const LINK_GROUPS = [
     title: 'Windows',
     links: [
       {
-        label: 'Habit Tracker Windows',
+        label: 'Personal Habit Tracker Windows',
         url: `${RELEASES}/Electron___Projects/releases/tag/Habit_Tracker_2_SupaBase`,
       },
       {
-        label: 'Habit Tracker Windows - Stand Alone',
+        label: 'Personal Habit Tracker Windows - Stand Alone',
         url: `${RELEASES}/Electron___Projects/releases/tag/Habit_Tracker_1`,
       },
     ],
@@ -29,11 +29,11 @@ const LINK_GROUPS = [
     title: 'Android',
     links: [
       {
-        label: 'Habit Tracker APK',
+        label: 'Personal Habit Tracker APK',
         url: `${RELEASES}/React_Native___Projects/releases/tag/Habit_Tracker_1_SupaBase`,
       },
       {
-        label: 'Habit Tracker APK - Stand Alone',
+        label: 'Personal Habit Tracker APK - Stand Alone',
         url: `${RELEASES}/React_Native___Projects/releases/tag/Habit_Tracker_1`,
       },
     ],

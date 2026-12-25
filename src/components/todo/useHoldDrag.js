@@ -44,7 +44,7 @@ export function useHoldDrag(onDrop) {
       if (!card || e.touches.length > 1) return;
       const { clientX, clientY } = e.touches[0];
       Object.assign(s, { id: Number(card.dataset.task), x: clientX, y: clientY });
-      s.timer = setTimeout(() => {
+      const lift = () => {
         s.active = true;
         navigator.vibrate?.(30);
         setDrag({ id: s.id, over: null });
@@ -55,7 +55,10 @@ export function useHoldDrag(onDrop) {
             track();
           }
         }, 16);
-      }, HOLD_MS);
+      };
+      // the grip drags at once; anywhere else needs a hold
+      if (e.target.closest('.grip')) lift();
+      else s.timer = setTimeout(lift, HOLD_MS);
     };
 
     const move = (e) => {

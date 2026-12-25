@@ -55,10 +55,10 @@ function saveMerged(key, value) {
   );
 }
 // Writes run one at a time, so quick clicks can't overwrite each other.
-let queue = Promise.resolve();
+let ioQueue = Promise.resolve();
 function enqueue(task) {
-  const run = queue.then(task);
-  queue = run.catch(() => {});
+  const run = ioQueue.then(task);
+  ioQueue = run.catch(() => {});
   return run;
 }
 function cleanActivities(acts) {
@@ -263,7 +263,27 @@ async function handle(path, method, body) {
   }
   return { ok: true };
 }
+// Writes run one at a time, and a read never returns data older than the latest write,
+// so a background refresh cannot undo what is already on screen.
+let netQueue = Promise.resolve();
+let writes = 0;
 export async function apiFetch(path, options = {}) {
+  if ((options.method || 'GET') === 'GET') {
+    let result;
+    let before;
+    do {
+      await netQueue;
+      before = writes;
+      result = await send(path, options);
+    } while (before !== writes);
+    return result;
+  }
+  writes++;
+  const run = netQueue.then(() => send(path, options));
+  netQueue = run.catch(() => {});
+  return run;
+}
+async function send(path, options) {
   const method = options.method || 'GET';
   try {
     const result = await handle(path, method, options.body ? JSON.parse(options.body) : undefined);

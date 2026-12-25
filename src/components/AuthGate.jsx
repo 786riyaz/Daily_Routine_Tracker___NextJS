@@ -1,4 +1,5 @@
 'use client';
+import PasswordInput from '@/components/PasswordInput';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { getSupabase, isConfigured } from '@/lib/supabase';
@@ -112,9 +113,8 @@ function LoginForm() {
           onChange={(e) => setEmail(e.target.value)}
           onKeyDown={onEnter}
         />
-        <input
+        <PasswordInput
           className="input"
-          type="password"
           autoComplete="current-password"
           placeholder="Password"
           value={password}

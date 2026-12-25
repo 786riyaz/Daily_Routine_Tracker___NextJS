@@ -18,19 +18,19 @@ export function isOverdue(t) {
   if (t.completed || !t.due) return false;
   return t.dueTime ? dueAt(t) < new Date() : t.due < toDate(new Date());
 }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// display formats: "DD MMM YY" and 12-hour "hh:mm AM/PM". Stored values are unchanged.
+export function fmtDate(value) {
+  const d = value instanceof Date ? value : new Date(`${value}T12:00:00`);
+  return `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${pad(d.getFullYear() % 100)}`;
+}
+export function fmtTime(value) {
+  const [h, m] = value.split(':').map(Number);
+  return `${pad(h % 12 || 12)}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
+}
 export function dueLabel(t) {
   if (!t.due) return '';
-  const date = new Date(`${t.due}T12:00:00`).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  if (!t.dueTime) return date;
-  const time = new Date(`${t.due}T${t.dueTime}:00`).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return `${date}, ${time}`;
+  return t.dueTime ? `${fmtDate(t.due)}, ${fmtTime(t.dueTime)}` : fmtDate(t.due);
 }
 // weekly activities scheduled on a date ("YYYY-MM-DD")
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -1,4 +1,5 @@
 'use client';
+import { fmtDate } from '@/lib/due';
 import { apiFetch } from '@/lib/store';
 import { useRemoteVersion } from '@/lib/useRemoteVersion';
 import { useState, useEffect } from 'react';
@@ -59,12 +60,7 @@ export default function DashboardPage() {
     const { pct, done, total, doneD, totalD, doneW, totalW } = getStats(selected);
     const dayName = new Date(selected).toLocaleDateString('en-US', { weekday: 'short' });
     const todayWeekly = activities.weekly.filter((w) => w.days && w.days.includes(dayName));
-    const dateLabel = new Date(selected + 'T12:00:00').toLocaleDateString('en-US', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+    const dateLabel = fmtDate(selected);
     const sortedDaily = [...activities.daily].sort((a, b) => {
       const ma = getDailyMeta(a, customMeta);
       const mb = getDailyMeta(b, customMeta);
@@ -80,7 +76,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="progress-circle" style={{ '--progress': pct }}>
-            <span>{pct}%</span>
+            <span key={pct} className="value-in">{pct}%</span>
           </div>
         </div>
         {/* Daily block */}
@@ -152,12 +148,7 @@ export default function DashboardPage() {
             {sortedDates.length === 0 && <p className="muted">No history yet.</p>}
             {sortedDates.map((dk) => {
               const { pct, doneD, totalD, doneW, totalW } = getStats(dk);
-              const label = new Date(dk + 'T12:00:00').toLocaleDateString('en-US', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              });
+              const label = fmtDate(dk);
               return (
                 <button
                   key={dk}
@@ -178,7 +169,9 @@ export default function DashboardPage() {
             })}
           </div>
           {/* RIGHT: detail */}
-          <div className="details">{renderDetail()}</div>
+          <div key={selected} className="details value-in">
+            {renderDetail()}
+          </div>
         </div>
       </div>
     </div>

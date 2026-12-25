@@ -1,4 +1,5 @@
 'use client';
+import PasswordInput from '@/components/PasswordInput';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getSupabase, isConfigured } from '@/lib/supabase';
@@ -50,17 +51,15 @@ export default function ResetPasswordPage() {
       )}
       {status === 'ready' && (
         <form onSubmit={save} className="auth-form">
-          <input
+          <PasswordInput
             className="input"
-            type="password"
             autoComplete="new-password"
             placeholder="New password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <input
+          <PasswordInput
             className="input"
-            type="password"
             autoComplete="new-password"
             placeholder="Confirm new password"
             value={confirm}

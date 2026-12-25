@@ -1,6 +1,6 @@
-// Activity Tracker service worker.
+// Personal Habit Tracker service worker.
 // Bump VERSION to ship a new worker. Never caches /api (data is always live).
-const VERSION = 'v3';
+const VERSION = 'v13';
 const STATIC_CACHE = `tracker-static-${VERSION}`;
 const PAGE_CACHE = `tracker-pages-${VERSION}`;
 const OFFLINE_URL = '/offline.html';

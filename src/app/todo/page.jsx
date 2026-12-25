@@ -1,4 +1,6 @@
 'use client';
+import TaskSheet from '@/components/todo/TaskSheet';
+import PickerInput from '@/components/PickerInput';
 import { useState, useEffect, useRef } from 'react';
 import { apiFetch } from '@/lib/store';
 import { useRemoteVersion } from '@/lib/useRemoteVersion';
@@ -19,6 +21,7 @@ export default function TodoPage() {
   const [due, setDue] = useState('');
   const [dueTime, setDueTime] = useState('');
   const [dragId, setDragId] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [overKey, setOverKey] = useState(null);
   const [showDone, setShowDone] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -188,6 +191,9 @@ export default function TodoPage() {
       onDragEnd={endDrag}
       {...dropTarget(t.id, () => reorder(dragId, t.id))}
     >
+      <span className="grip" aria-hidden="true" title="Drag to reorder">
+          <svg viewBox="0 0 12 18" width="12" height="18" fill="currentColor">{[3, 9, 15].map((y) => [3, 9].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}</svg>
+        </span>
       <button
         className="td-check"
         aria-label={t.completed ? 'Mark as not completed' : 'Mark as completed'}
@@ -200,7 +206,7 @@ export default function TodoPage() {
         <div className="td-sub">{t.category}</div>
       </div>
       <div className="td-dates">
-        <input
+        <PickerInput
           type="date"
           className="td-due"
           aria-label="Due date"
@@ -209,7 +215,7 @@ export default function TodoPage() {
             change(t.id, { due: e.target.value, dueTime: e.target.value ? t.dueTime : '' })
           }
         />
-        <input
+        <PickerInput
           type="time"
           className="td-due td-time"
           aria-label="Due time (optional)"
@@ -220,6 +226,9 @@ export default function TodoPage() {
         />
       </div>
       <div className="td-actions">
+        <button className="td-btn" aria-label="Edit task" title="Edit" onClick={() => setEditing(t)}>
+          ✎
+        </button>
         <button className="td-btn td-extra" aria-label="Delete task" onClick={() => remove(t.id)}>
           ✕
         </button>
@@ -236,6 +245,17 @@ export default function TodoPage() {
 
   return (
     <div className="td-layout" ref={layoutRef}>
+      {editing && (
+        <TaskSheet
+          title="Edit task"
+          initial={editing}
+          saveLabel="Save"
+          onSave={({ task, category, important, due, dueTime }) =>
+            change(editing.id, { task, category, important, due, dueTime })
+          }
+          onClose={() => setEditing(null)}
+        />
+      )}
       <aside className="td-panel td-side">
         <input
           className="td-input"
@@ -281,14 +301,14 @@ export default function TodoPage() {
             onChange={(e) => setTask(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && add()}
           />
-          <input
+          <PickerInput
             type="date"
             className="td-input td-add-date"
             aria-label="Due date (optional)"
             value={due}
             onChange={(e) => setDue(e.target.value)}
           />
-          <input
+          <PickerInput
             type="time"
             className="td-input td-add-time"
             aria-label="Due time (optional)"

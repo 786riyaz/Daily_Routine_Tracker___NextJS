@@ -1,4 +1,5 @@
 'use client';
+import PickerInput from '@/components/PickerInput';
 import { useState } from 'react';
 import { CATEGORIES, ICONS, today } from '@/lib/todoConfig';
 
@@ -56,7 +57,7 @@ export default function TaskSheet({ title, initial, saveLabel, onSave, onClose }
         <div className="tds-row">
           <label>
             Due date
-            <input
+            <PickerInput
               type="date"
               className="td-input"
               value={form.due}
@@ -67,7 +68,7 @@ export default function TaskSheet({ title, initial, saveLabel, onSave, onClose }
           </label>
           <label>
             Time
-            <input
+            <PickerInput
               type="time"
               className="td-input"
               value={form.dueTime}

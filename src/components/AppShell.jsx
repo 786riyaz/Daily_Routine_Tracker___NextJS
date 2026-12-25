@@ -1,6 +1,7 @@
 'use client';
 import { apiFetch } from '@/lib/store';
 import { useState, useEffect } from 'react';
+import { fmtDate } from '@/lib/due';
 import Navbar from './Navbar';
 import AuthGate from './AuthGate';
 import HeaderLinks from './HeaderLinks';
@@ -48,7 +49,8 @@ export default function AppShell({ children }) {
         <div className="app-header">
           <div className="header-top">
             <div className="header-title">
-              <h1>Activity Tracker</h1>
+              <img className="app-logo" src="/icons/icon-192.png" alt="" />
+              <h1>Personal Habit Tracker</h1>
               <p className="muted">
                 Track your daily &amp; weekly activities with a clean minimal UI.
               </p>
@@ -115,7 +117,7 @@ function ExportImportButtons() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `personal-habit-tracker-backup-${fmtDate(new Date()).replaceAll(' ', '-')}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
